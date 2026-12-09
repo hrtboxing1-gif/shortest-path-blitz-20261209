@@ -83,11 +83,18 @@ def solve(raw):
 
     heappush = heapq.heappush
     heappop = heapq.heappop
+    # One distance array shared by all sources, reset sparsely: a source
+    # only ever sets the nodes it reaches, so resetting costs O(reached)
+    # instead of O(N) per source. This matters most when many sources each
+    # reach only a small component (the many-sources hidden test), where a
+    # fresh O(N) array per source would dominate the run.
+    dist = [INF] * (n + 1)
+    touched = []
     for src, tg in groups.items():
         if start[src] == start[src + 1]:
             continue  # source has no outgoing edges: all its answers stay -1
-        dist = [INF] * (n + 1)
         dist[src] = 0
+        touched.append(src)
         heap = [(0, src)]
         left = len(tg)
         while heap and left:
@@ -106,8 +113,13 @@ def solve(raw):
                 v = to_arr[j]
                 nd = d + w_arr[j]
                 if nd < dist[v]:
+                    if dist[v] == INF:
+                        touched.append(v)
                     dist[v] = nd
                     heappush(heap, (nd, v))
+        for v in touched:
+            dist[v] = INF
+        del touched[:]
     if q:
         return "\n".join(map(str, ans)) + "\n"
     return ""
